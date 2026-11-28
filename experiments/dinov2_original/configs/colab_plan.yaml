@@ -1,0 +1,45 @@
+schema_version: 1
+suite_id: colab_v1
+seeds: [42]
+reference: field_mix
+bootstrap_resamples: 500
+smoke:
+  batches: 3
+  physical_batch: 8
+  seed: 2026
+presets:
+  baseline:
+    preset: baseline
+    epochs: {lp: 3, ft: 10}
+  field_mix:
+    preset: field_mix
+    epochs: {lp: 3, ft: 12}
+  field_mix_compositing:
+    preset: field_mix_compositing
+    epochs: {lp: 3, ft: 12}
+  no_h:
+    preset: field_mix
+    epochs: {lp: 3, ft: 12}
+    overrides: {labels.exclude_hypothesis_healthy: true}
+  no_s:
+    preset: field_mix
+    epochs: {lp: 3, ft: 12}
+    overrides: {labels.exclude_hypothesis_specificity: true}
+  no_hs:
+    preset: field_mix
+    epochs: {lp: 3, ft: 12}
+    overrides:
+      labels.exclude_hypothesis_healthy: true
+      labels.exclude_hypothesis_specificity: true
+  power_0:
+    preset: field_mix
+    epochs: {lp: 3, ft: 12}
+    overrides: {sampling.class_balance_power: 0.0}
+  power_1:
+    preset: field_mix
+    epochs: {lp: 3, ft: 12}
+    overrides: {sampling.class_balance_power: 1.0}
+  rrc_065:
+    preset: field_mix
+    epochs: {lp: 3, ft: 12}
+    overrides: {augmentation.crop_scale: [0.65, 1.0]}

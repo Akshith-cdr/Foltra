@@ -1,1 +1,0 @@
-"""FOLTRA scripts smoke package."""

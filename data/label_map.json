@@ -1,0 +1,191 @@
+{
+  "version": 1,
+  "approval": "User approved all 29 candidates, including H? and S?, for Stage A. These statuses preserve mapping uncertainty, not verified diagnoses.",
+  "shared_classes": [
+    "Apple___Apple_scab",
+    "Apple___Black_rot",
+    "Apple___Cedar_apple_rust",
+    "Apple___healthy",
+    "Blueberry___healthy",
+    "Cherry_(including_sour)___Powdery_mildew",
+    "Cherry_(including_sour)___healthy",
+    "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+    "Corn_(maize)___Common_rust_",
+    "Corn_(maize)___Northern_Leaf_Blight",
+    "Corn_(maize)___healthy",
+    "Grape___Black_rot",
+    "Grape___Esca_(Black_Measles)",
+    "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)",
+    "Grape___healthy",
+    "Orange___Haunglongbing_(Citrus_greening)",
+    "Peach___Bacterial_spot",
+    "Peach___healthy",
+    "Pepper,_bell___Bacterial_spot",
+    "Pepper,_bell___healthy",
+    "Potato___Early_blight",
+    "Potato___Late_blight",
+    "Potato___healthy",
+    "Raspberry___healthy",
+    "Soybean___healthy",
+    "Squash___Powdery_mildew",
+    "Strawberry___Leaf_scorch",
+    "Strawberry___healthy",
+    "Tomato___Bacterial_spot",
+    "Tomato___Early_blight",
+    "Tomato___Late_blight",
+    "Tomato___Leaf_Mold",
+    "Tomato___Septoria_leaf_spot",
+    "Tomato___Spider_mites Two-spotted_spider_mite",
+    "Tomato___Target_Spot",
+    "Tomato___Tomato_Yellow_Leaf_Curl_Virus",
+    "Tomato___Tomato_mosaic_virus",
+    "Tomato___healthy"
+  ],
+  "plantdoc_mappings": [
+    {
+      "original_label": "Apple Scab Leaf",
+      "mapped_label": "Apple___Apple_scab",
+      "status": "D"
+    },
+    {
+      "original_label": "Apple leaf",
+      "mapped_label": "Apple___healthy",
+      "status": "H?"
+    },
+    {
+      "original_label": "Apple rust leaf",
+      "mapped_label": "Apple___Cedar_apple_rust",
+      "status": "S?"
+    },
+    {
+      "original_label": "Bell_pepper leaf",
+      "mapped_label": "Pepper,_bell___healthy",
+      "status": "H?"
+    },
+    {
+      "original_label": "Bell_pepper leaf spot",
+      "mapped_label": "Pepper,_bell___Bacterial_spot",
+      "status": "S?"
+    },
+    {
+      "original_label": "Blueberry leaf",
+      "mapped_label": "Blueberry___healthy",
+      "status": "H?"
+    },
+    {
+      "original_label": "Cherry leaf",
+      "mapped_label": "Cherry_(including_sour)___healthy",
+      "status": "H?"
+    },
+    {
+      "original_label": "Corn Gray leaf spot",
+      "mapped_label": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+      "status": "D"
+    },
+    {
+      "original_label": "Corn leaf blight",
+      "mapped_label": "Corn_(maize)___Northern_Leaf_Blight",
+      "status": "S?"
+    },
+    {
+      "original_label": "Corn rust leaf",
+      "mapped_label": "Corn_(maize)___Common_rust_",
+      "status": "S?"
+    },
+    {
+      "original_label": "Peach leaf",
+      "mapped_label": "Peach___healthy",
+      "status": "H?"
+    },
+    {
+      "original_label": "Potato leaf",
+      "mapped_label": "Potato___healthy",
+      "status": "H?"
+    },
+    {
+      "original_label": "Potato leaf early blight",
+      "mapped_label": "Potato___Early_blight",
+      "status": "D"
+    },
+    {
+      "original_label": "Potato leaf late blight",
+      "mapped_label": "Potato___Late_blight",
+      "status": "D"
+    },
+    {
+      "original_label": "Raspberry leaf",
+      "mapped_label": "Raspberry___healthy",
+      "status": "H?"
+    },
+    {
+      "original_label": "Soyabean leaf",
+      "mapped_label": "Soybean___healthy",
+      "status": "H?"
+    },
+    {
+      "original_label": "Squash Powdery mildew leaf",
+      "mapped_label": "Squash___Powdery_mildew",
+      "status": "D"
+    },
+    {
+      "original_label": "Strawberry leaf",
+      "mapped_label": "Strawberry___healthy",
+      "status": "H?"
+    },
+    {
+      "original_label": "Tomato Early blight leaf",
+      "mapped_label": "Tomato___Early_blight",
+      "status": "D"
+    },
+    {
+      "original_label": "Tomato Septoria leaf spot",
+      "mapped_label": "Tomato___Septoria_leaf_spot",
+      "status": "D"
+    },
+    {
+      "original_label": "Tomato leaf",
+      "mapped_label": "Tomato___healthy",
+      "status": "H?"
+    },
+    {
+      "original_label": "Tomato leaf bacterial spot",
+      "mapped_label": "Tomato___Bacterial_spot",
+      "status": "D"
+    },
+    {
+      "original_label": "Tomato leaf late blight",
+      "mapped_label": "Tomato___Late_blight",
+      "status": "D"
+    },
+    {
+      "original_label": "Tomato leaf mosaic virus",
+      "mapped_label": "Tomato___Tomato_mosaic_virus",
+      "status": "D"
+    },
+    {
+      "original_label": "Tomato leaf yellow virus",
+      "mapped_label": "Tomato___Tomato_Yellow_Leaf_Curl_Virus",
+      "status": "S?"
+    },
+    {
+      "original_label": "Tomato mold leaf",
+      "mapped_label": "Tomato___Leaf_Mold",
+      "status": "D"
+    },
+    {
+      "original_label": "Tomato two spotted spider mites leaf",
+      "mapped_label": "Tomato___Spider_mites Two-spotted_spider_mite",
+      "status": "D"
+    },
+    {
+      "original_label": "grape leaf",
+      "mapped_label": "Grape___healthy",
+      "status": "H?"
+    },
+    {
+      "original_label": "grape leaf black rot",
+      "mapped_label": "Grape___Black_rot",
+      "status": "D"
+    }
+  ]
+}

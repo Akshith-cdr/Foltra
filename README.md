@@ -1,130 +1,151 @@
-# FOLTRA - AI-Powered Crop Health Monitoring
+# FOLTRA — Plant disease classification on real field photos
 
-FOLTRA investigates robust crop-health assessment from images and repeated observations. The research plan includes classification, localization, segmentation, area-based severity, field robustness, temporal modeling and early-risk evaluation.
+## Problem statement
 
-## Current status
+Most plant-disease models are trained on PlantVillage: one detached leaf on a plain grey background, under studio lighting. They score ~99% on PlantVillage and then fail on real photos taken in a field, with clutter, several leaves, shadows and blur. Our own ResNet-18 baseline reached 98.3% on PlantVillage but only **11.7% on PlantDoc** field images.
 
-| State | What exists |
-|---|---|
-| Implemented | Configuration/path utilities, bounded/full dataset audit, class-folder validation, classification splitting/transforms/loaders, TOBRFV indexing, prototype temporal loading/padding, diagnostics and fixture tests |
-| Prepared | Fourteen historical CSV manifests for Cassava, PlantVillage color and two incompatible TOBRFV interpretations |
-| Planned | Disease detection models, U-Net, severity estimation, robustness experiments, LSTM/GRU, early-risk prediction, contextual/conversational integration |
-| Not yet validated | TOBRFV biological identity/filename semantics, severity denominators/thresholds, early-risk labels/horizons/cutoffs, model performance |
+The goal of this project is a leaf-disease classifier that works on **field photos (PlantDoc)** across the **38 PlantVillage classes** (14 crops), with confidence scores that can be trusted.
 
-The Week 5 PlantVillage Color ResNet-18 baseline is implemented; no full training results are claimed. Smoke runs are pipeline checks only. The supplied wheat checkpoint is a dataset-associated reference-marker model, not a FOLTRA disease model.
+## What we implemented
+
+1. **Label mapping.** PlantDoc's 29 disease labels are mapped onto the 38 PlantVillage classes (`data/label_map.json`). Each mapping is marked as direct (`D`), assumed healthy (`H?`) or broad-to-narrow (`S?`).
+2. **Leak-free splits.** Duplicate and near-duplicate images (byte hashes, perceptual hashes, ORB matching) are grouped and kept on one side of the split. Train/val images that resemble any official test image are removed. The frozen result is in `data/splits/`:
+   - Train: 50,006 crops (6,541 PlantDoc + 43,465 PlantVillage)
+   - Validation: 12,420 crops (1,580 PlantDoc from 447 images + 10,840 PlantVillage)
+3. **Leaf crops.** Each annotated PlantDoc leaf is cropped with a 5% margin (at least 32 px), resized to a 256 px short side and saved as JPEG (`src/prepare_data.py`). PlantVillage images are used whole.
+4. **Model.** DINOv2 ViT-B/14 (self-supervised, LVD-142M), run at 224 px with a new 38-class head (`src/model.py`).
+5. **Linear probe, then fine-tune (LP-FT).**
+   - 3 epochs train only the head on frozen features.
+   - 12 epochs fine-tune everything, with layer-wise learning-rate decay (head 1e-3; backbone 1e-5, ×0.75 per layer going down).
+   - Label smoothing 0.1, CutMix, gradient clipping 1.0, fp16 on a T4.
+6. **Domain-mixed batches.** Every batch of 32 has exactly **24 PlantDoc field crops + 8 PlantVillage crops** (`src/sampler.py`). PlantDoc is only 13% of the training data, so a normal shuffled loader would show the model about 4 field crops per batch. Within each domain, the sampler draws a class first, then a source image, then a leaf.
+7. **Model selection on field data.** The checkpoint is chosen by PlantDoc validation macro-F1, not PlantVillage validation macro-F1, which reaches ~97.6% and says little about field performance.
+8. **Calibration.**
+   - Temperature scaling, fitted on PlantDoc validation: T = 0.798.
+   - An "uncertain" threshold (0.66) that keeps 90% accuracy on the predictions it accepts (`src/calibrate.py`).
+9. **One official test.** The PlantDoc test set was used exactly once, after the model, temperature and threshold were frozen.
+
+## Results
+
+Official PlantDoc test set: 447 leaf crops from 231 images, run once. The 95% intervals come from resampling source images.
+
+| Metric | Value |
+| --- | --- |
+| Accuracy | **74.9%** [68.5, 81.3] |
+| Macro-F1, over the 27 classes present in the test set | **73.2%** [67.2, 77.7] |
+| Macro-F1, over all 38 classes (absent classes count as 0) | 52.0% [47.7, 55.2] |
+| Calibration error (ECE), after temperature scaling | 8.1% |
+
+The gap between the two F1 numbers is entirely the 11 classes that have no test images: 73.18% × 27/38 = 51.99%.
+
+PlantDoc validation (1,580 crops):
+
+| Metric | Value |
+| --- | --- |
+| Accuracy | 79.7% |
+| Macro-F1, classes with ≥ 10 crops | 74.9% |
+| ECE | 6.9% → 2.4% after calibration |
+
+Progress compared with the earlier experiments (see `experiments/`):
+
+| Model | PlantDoc accuracy |
+| --- | --- |
+| ResNet-18, PlantVillage only | 11.7% |
+| ResNet-18 + robust augmentation | 15.1% |
+| ResNet-18 + 8 PlantDoc crops per batch | 51.4% |
+| **DINOv2 LP-FT + 24 PlantDoc crops per batch** | **74.9%** |
+
+The weakest classes are look-alike lesions on the same crop: potato early vs late blight, and tomato bacterial spot vs septoria leaf spot.
+
+Result files: `results/test/`, `results/validation/`, `results/calibration/`, `results/training/history.json`.
 
 ## Repository structure
 
-```text
-configs/                 dataset locations and preprocessing settings
-src/datasets/            audit, classification loaders, temporal loader/collator
-src/preprocessing/       validation, transforms, split/index implementations
-src/utils/               configuration, paths, manifests, preparation safeguards
-scripts/data_audit/      explicitly invoked diagnostics
-scripts/smoke/           setup and bounded loading checks
-tests/                   generated fixtures; no raw datasets required
-data/manifests/          preserved CSVs and checksum/provenance record
-data/processed/          generated reports/caches, ignored
-docs/datasets/           task-specific dataset contracts and limitations
-docs/preprocessing/      workflow and command reference
-docs/experiments/        experiment-record convention
-experiments/week_05_baseline/  baseline record and ignored run outputs
-Datasets/                local raw data, ignored; setup complete
+```
+├── configs/config.yaml      all settings
+├── data/
+│   ├── label_map.json       38 classes + PlantDoc label mapping
+│   └── splits/              frozen train / val crops and the list of test images
+├── src/
+│   ├── prepare_data.py      crop leaves from the raw datasets
+│   ├── datasets.py          crop dataset
+│   ├── transforms.py        augmentations, CutMix, inference preprocessing
+│   ├── sampler.py           24 PlantDoc + 8 PlantVillage batches
+│   ├── model.py             DINOv2, LP-FT phases, layer-wise LR, schedule
+│   ├── train.py             training loop
+│   ├── evaluate.py          metrics and bootstrap intervals
+│   ├── calibrate.py         temperature scaling and uncertainty threshold
+│   ├── export.py            ONNX / TorchScript export
+│   └── predict.py           predict one image
+├── models/                  best.pt (trained weights) and calibration.json
+├── results/                 test, validation, calibration and training results
+├── notebooks/               Colab / Kaggle training and demo notebooks
+└── experiments/             earlier ResNet-18 experiments and the original pipeline code
 ```
 
-`src` is the current Python package name. Model, training and evaluation entry points are documented in `docs/experiments/baseline.md`.
+## Steps to reproduce
 
-## Dataset setup
+**1. Install**
 
-The local dataset collection is now present under `Foltra/Datasets/`. For a new checkout, place the eight directories in this layout:
+```bash
+pip install -r requirements.txt
+```
 
-```text
+**2. Get the datasets** and place them like this:
+
+```
 Datasets/
-  casava/
-  CD&S/
-  plantdoc/
-  plantseg/
-  plantvillage/
-  TOBRFV-LMID/
-  pomegranate time series/
-  wheat time series/
+├── plantvillage/color/<38 class folders>/
+└── plantdoc/{train,test}/{img,ann}/
 ```
 
-The owner completed the dataset copy. All eight configured dataset directories and 87 representative manifest references were checked successfully; this was not a full integrity audit. Preserve directory spelling and contents, and avoid `Datasets/Datasets/` nesting.
+- **PlantVillage:** the colour version (folders named like `Apple___Apple_scab`).
+- **PlantDoc:** the version with `img/` and `ann/` folders and one JSON annotation per image (Supervisely format, e.g. from DatasetNinja).
 
-To use the existing sibling collection without copying, manually set `paths.dataset_root: ../Datasets` in `configs/datasets.yaml`. The default is `Datasets`, the current local location. No junction or automatic fallback is used. All manifest `Datasets/...` references are mapped through this setting. No raw file is written by preparation tools.
+The split files refer to images by their path, so the file names must match the original datasets.
 
-See [dataset overview](docs/datasets/overview.md) for task-specific layouts. Do not randomly split pomegranate or wheat images. PlantVillage classification uses **color only**; other representations are related views, not independent biological samples.
+**3. Crop the leaves**
 
-## Installation
-
-From the repository root, with Python 3.10+ (migration verified on Python 3.11):
-
-```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python -m pip install --no-deps -e .
+```bash
+python -m src.prepare_data --split train
+python -m src.prepare_data --split val
 ```
 
-The editable install enables `python -m ...` from other working directories while configuration remains rooted in this source checkout. Use this as a source-checkout project; a standalone wheel without its configuration/data is not supported.
+**4. Train** (about 50 minutes on a T4 GPU)
 
-`constraints-observed.txt` records the six actual installed dependency versions observed during migration. To request those direct-dependency versions, add `-c constraints-observed.txt` to the requirements installation command. This is an observed environment snapshot, not a complete transitive or CUDA lockfile. No dependencies were installed during migration.
-
-## Configuration
-
-- `configs/datasets.yaml`: dataset/manifest/processed roots, task types and per-dataset paths.
-- `configs/preprocessing.yaml`: seed, ratios, image size, normalization, augmentations and provisional TOBRFV settings.
-- Paths resolve from the repository, not the shell's current directory.
-- Historical CSVs use portable image-path separators; non-path metadata and membership remain unchanged.
-
-```powershell
-python -m scripts.smoke.setup
-python -m scripts.data_audit.manifests
-python -m unittest discover -s tests -v
-python -m scripts.smoke.transforms
+```bash
+python -m src.train
 ```
 
-After raw-data setup, `python -m scripts.data_audit.manifests --check-files` checks referenced filenames without image decoding.
+To resume an interrupted run, add `--resume runs/dinov2_field_mix/last.pt`.
 
-## Dataset audit and validation
+**5. Calibrate and evaluate**
 
-A bounded audit explicitly limits image opens and writes three reports into a fresh output directory:
-
-```powershell
-python -m src.datasets.audit_datasets --limit 10 --output data/processed/audit-sample
-python -m src.preprocessing.validation cassava --limit 10 --verify
+```bash
+cp runs/dinov2_field_mix/best.pt models/best.pt
+python -m src.calibrate
+python -m src.evaluate --split val
+python -m src.prepare_data --split test
+python -m src.evaluate --split test
 ```
 
-Audit outputs are `dataset_inventory.csv`, `dataset_summary.json`, and `audit_report.txt`. Counts refer to image files, including masks and alternative representations; they are not unique biological sample counts. HEIC readability depends on an available Pillow decoder.
+**6. Predict a single photo**
 
-A full audit is intentionally opt-in and can be expensive:
-
-```powershell
-python -m src.datasets.audit_datasets --all --output data/processed/audit-full
+```bash
+python -m src.predict --image leaf.jpg
+python -m src.predict --image field.jpg --box 120 80 420 360   # a leaf inside a bigger photo
 ```
 
-The full audit was **not** run during migration. Existing reports are not overwritten. Dataset reads are read-only; only the configured report location is written.
+To train on Colab or Kaggle instead, see `notebooks/README.md`.
 
-## Preprocessing and manifest generation
+**Trained model.** `models/best.pt` (343 MB) is too large for a normal git push. Download it from the repository's Releases page and put it in `models/`. `models/calibration.json` is already in the repo.
 
-The preserved manifests in `data/manifests/` are the source for current prepared memberships. Do not regenerate them merely to reproduce directory layout.
+## Future work
 
-For a **new**, separately named classification preparation:
-
-```powershell
-python -m src.preprocessing.classification_splits cassava --output-dir data/manifests/new-cassava-run
-python -m src.preprocessing.classification_splits plantvillage --output-dir data/manifests/new-plantvillage-run
-```
-
-These commands use class stratification, seed 42 and 70/15/15 ratios from configuration. New generation sorts filenames, whereas historical generation did not; identical membership with old CSVs is not promised. Existing targets are refused. Runtime transforms resize/normalize; there is no saved resized-image dataset.
-
-TOBRFV has **two explicitly preserved interpretations**, neither declared the canonical biological temporal protocol. Commands and output locations are documented in [the pipeline guide](docs/preprocessing/pipeline.md). Read [the TOBRFV caveats](docs/datasets/tobrfv.md) before any new preparation. Existing TOBRFV manifests were not regenerated.
-
-## Experiments and reproducibility
-
-Read [reproducibility](docs/reproducibility.md), [migration record](docs/migration/README.md) and [experiment conventions](docs/experiments/baseline.md).
-
-Track configuration, small manifests and honest evaluation records. Raw datasets, processed caches, checkpoint binaries and large generated predictions are ignored. Do not report presentation illustrations as measured results.
-
-Run `python -B -m src.training.train_baseline --config baseline --smoke` to verify the Week 5 pipeline. Configure it in `configs/baseline.yaml`; see [baseline instructions](docs/experiments/baseline.md). Canonical temporal identity, organ-area severity definitions, and causal early-risk targets must be resolved before those scientific protocols are implemented.
+- **Leaf detection.** The classifier needs a leaf crop. Pairing it with a leaf detector would make it work on raw field photos.
+- **Look-alike diseases.** Potato early vs late blight and tomato bacterial spot vs septoria cause most of the errors. More field examples or higher input resolution may help.
+- **Missing field data.** 11 classes have no PlantDoc test images, and 9 have no PlantDoc training images at all, so their field accuracy is unknown.
+- **A fair baseline.** Train a PlantVillage-only DINOv2 model with the same budget, to measure exactly how much the 24:8 batch mix contributes.
+- **Label noise.** Re-check the uncertain `H?` / `S?` label mappings with an expert.
+- **An independent test set.** The PlantDoc test set has now been used. A new set of field photos is needed for any future comparison.
+- **Lighter deployment.** Distil or quantise the model for mobile use, and track disease progression over time.

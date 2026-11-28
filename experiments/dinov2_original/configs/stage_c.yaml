@@ -1,0 +1,43 @@
+schema_version: 1
+paths:
+  data_config: configs/stage_b.yaml
+  output_root: experiments
+  model_cache: artifacts/model_cache
+run:
+  preset: field_mix
+  seed: 42
+  device: auto                   # auto, cpu, cuda (fp16 only on CUDA)
+  workers: 2
+model:
+  name: vit_base_patch14_dinov2.lvd142m
+  input_size: 224
+  classes: 38
+  pretrained: true
+  drop_path: 0.1
+training:
+  lp_epochs: 3
+  ft_epochs: 12
+  physical_batch: 16             # Logical batch stays 32 during OOM recovery.
+  backbone_lr: 0.00001
+  head_lr: 0.001
+  layer_decay: 0.75
+  weight_decay: 0.05
+  warmup_fraction: 0.1
+  label_smoothing: 0.1
+  gradient_clip: 1.0
+  # grad_scaler_init_scale: 65536.0  # Optional; omission preserves legacy hashes.
+sampling:
+  class_balance_power: 0.5       # P(class) proportional to distinct source count ** p.
+  batches_per_epoch: 273
+augmentation:
+  crop_scale: [0.5, 1.0]
+labels:
+  exclude_hypothesis_healthy: false
+  exclude_hypothesis_specificity: false
+evaluation:
+  bootstrap_resamples: 500
+  minimum_support: 10
+presets:
+  baseline: {plantdoc: 0, plantvillage: 32, compositing: false}
+  field_mix: {plantdoc: 24, plantvillage: 8, compositing: false}
+  field_mix_compositing: {plantdoc: 24, plantvillage: 8, compositing: true}

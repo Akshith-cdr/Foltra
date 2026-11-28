@@ -1,0 +1,52 @@
+data:
+  dataset_root: Datasets
+  label_map: data/label_map.json
+  splits: data/splits
+  crops: data/crops
+
+crops:
+  margin: 0.05
+  min_size: 32
+  short_side: 256
+  jpeg_quality: 95
+
+model:
+  name: vit_base_patch14_dinov2.lvd142m
+  pretrained: true
+  drop_path: 0.1
+
+train:
+  seed: 42
+  device: auto
+  workers: 2
+  lp_epochs: 3
+  ft_epochs: 12
+  batches_per_epoch: 273
+  plantdoc_per_batch: 24
+  plantvillage_per_batch: 8
+  class_balance_power: 0.5
+  micro_batch: 16
+  head_lr: 0.001
+  backbone_lr: 0.00001
+  layer_decay: 0.75
+  weight_decay: 0.05
+  warmup_fraction: 0.1
+  label_smoothing: 0.1
+  grad_clip: 1.0
+  grad_scaler_init_scale: 1.0
+  output: runs/dinov2_field_mix
+
+augment:
+  size: 224
+  crop_scale: [0.5, 1.0]
+  color_jitter: 0.2
+  blur_probability: 0.15
+  jpeg_probability: 0.25
+  jpeg_quality: [60, 95]
+  cutmix_probability: 0.5
+  cutmix_alpha: 1.0
+
+evaluate:
+  batch_size: 32
+  bootstrap_resamples: 1000
+  calibration_target_accuracy: 0.9
