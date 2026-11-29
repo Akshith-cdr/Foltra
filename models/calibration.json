@@ -1,0 +1,9 @@
+{
+  "temperature": 0.7979490216035151,
+  "threshold": 0.6615521283776025,
+  "coverage_at_threshold": 0.7506329113924051,
+  "accuracy_at_threshold": 0.9005059021922428,
+  "ece_before": 0.06938007219902811,
+  "ece_after": 0.02416332678338712,
+  "fitted_on": "PlantDoc validation, 1580 crops"
+}

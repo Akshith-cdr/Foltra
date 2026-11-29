@@ -1,0 +1,10 @@
+schema_version: 1
+training_config: configs/stage_c.yaml
+suite_id: stage_d_tiny_smoke
+seeds: [42, 43]
+reference: field_mix
+bootstrap_resamples: 100
+presets:
+  baseline: {preset: baseline}
+  field_mix: {preset: field_mix}
+  compositing: {preset: field_mix_compositing}

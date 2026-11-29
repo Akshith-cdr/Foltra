@@ -1,0 +1,30 @@
+schema_version: 1
+training_config: configs/stage_c.yaml
+suite_id: stage_d_ablation_v1
+seeds: [42, 43, 44]
+reference: field_mix
+bootstrap_resamples: 500
+presets:
+  baseline: {preset: baseline}
+  field_mix: {preset: field_mix}
+  compositing: {preset: field_mix_compositing}
+  no_h:
+    preset: field_mix
+    overrides: {labels.exclude_hypothesis_healthy: true}
+  no_s:
+    preset: field_mix
+    overrides: {labels.exclude_hypothesis_specificity: true}
+  no_hs:
+    preset: field_mix
+    overrides:
+      labels.exclude_hypothesis_healthy: true
+      labels.exclude_hypothesis_specificity: true
+  power_0:
+    preset: field_mix
+    overrides: {sampling.class_balance_power: 0.0}
+  power_1:
+    preset: field_mix
+    overrides: {sampling.class_balance_power: 1.0}
+  rrc_065:
+    preset: field_mix
+    overrides: {augmentation.crop_scale: [0.65, 1.0]}

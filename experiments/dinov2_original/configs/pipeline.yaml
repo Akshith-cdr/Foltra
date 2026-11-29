@@ -1,0 +1,40 @@
+schema_version: 1
+paths:
+  # Relative paths resolve from the project root, not the shell's directory.
+  dataset_root: ../Datasets
+  output_root: artifacts/stage_a_v1
+  label_map: configs/label_map_v1.json
+  my_field_test: my_field_test
+  backgrounds: backgrounds
+  drive_root: null
+  local_root: .
+seed: 42
+labels:
+  exclude_hypothesis_healthy: false
+  exclude_hypothesis_specificity: false
+split:
+  validation_fraction: 0.20
+  minimum_sources_for_coverage: 3
+  search_trials: 512
+crop:
+  margin: 0.05
+  comparison_margin: 0.15
+duplicates:
+  verification_blur_sigma: 1.0
+  orb_max_features: 1200
+  orb_ratio_test: 0.72
+  ransac_reprojection_threshold: 3.0
+  phash_radius: 6
+  max_candidates_per_image: 10000
+  correlation_min: 0.995
+  color_mae_max: 0.00785
+  orb_min_inliers: 18
+  orb_inlier_ratio_min: 0.75
+  orb_coverage_min: 0.15
+  aligned_correlation_min: 0.92
+  aligned_color_mae_max: 0.12
+review:
+  tiny_side_pixels: 32
+  fruit_color_fraction: 0.35
+  green_fruit_circularity: 0.72
+  text_component_min: 8

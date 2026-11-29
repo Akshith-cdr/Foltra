@@ -1,0 +1,17 @@
+schema_version: 1
+checkpoint: experiments/stage_c_field_mix_final/best.pt
+output: artifacts/stage_d_v1
+calibration:
+  target_accuracy: 0.9
+  ece_bins: 15
+pseudo:
+  enabled: false
+  folder: unlabeled
+  confidence: 0.95
+  per_class_cap: 100
+export:
+  opset: 17
+  atol: 0.0001
+  rtol: 0.0001
+  warmup: 3
+  repeats: 10

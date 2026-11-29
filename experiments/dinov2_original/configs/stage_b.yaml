@@ -1,0 +1,39 @@
+schema_version: 1
+paths:
+  dataset_root: ../Datasets
+  frozen_release: artifacts/stage_a_v1
+  release_reference: manifests/stage_a_v1/release_reference.json
+  label_map: configs/label_map_v1.json
+  output_root: artifacts/stage_b_v1
+seed: 42
+labels:
+  exclude_hypothesis_healthy: false
+  exclude_hypothesis_specificity: false
+cache:
+  margin: 0.05                 # Set 0.15 for the comparison; creates a distinct cache.
+  short_side: 256
+  jpeg_quality: 95
+  minimum_crop_size: 32         # Expand context, clip to source; never discard a crop.
+sampler:
+  plantdoc_per_batch: 24
+  plantvillage_per_batch: 8
+  batches_per_epoch: 273        # ceil(6541 / 24); replacement sampling is intentional.
+transforms:
+  size: 224
+  policy: trivial              # trivial or rand
+  crop_scale: [0.65, 1.0]
+  color_jitter: 0.2
+  blur_probability: 0.15
+  jpeg_probability: 0.25
+  jpeg_quality: [60, 95]
+  cutmix_probability: 0.5
+  cutmix_alpha: 1.0
+compositing:
+  enabled: false
+  probability: 0.5
+  minimum_background_side: 32
+  foreground_scale: [0.65, 0.95]
+  mask_threshold: 20
+  minimum_mask_fraction: 0.02
+  maximum_mask_fraction: 0.95
+  grabcut_iterations: 3
