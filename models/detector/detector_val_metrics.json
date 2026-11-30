@@ -1,0 +1,11 @@
+{
+  "split": "val (classifier manifest stage_a_v1 role=val, 447 images, 1580 boxes)",
+  "weights": "best.pt",
+  "model": "yolov8n (COCO-pretrained, fine-tuned)",
+  "mAP50": 0.7622392380436137,
+  "mAP50_95": 0.506308227947695,
+  "precision": 0.7085585179248624,
+  "recall": 0.709493670886076,
+  "epochs_run": 78,
+  "caveat": "PlantDoc leaves are only partially annotated; detections of unlabelled leaves count as false positives, so these metrics are a pessimistic floor, biased downward by the dataset."
+}
