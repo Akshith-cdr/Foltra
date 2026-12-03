@@ -140,9 +140,69 @@ To train on Colab or Kaggle instead, see `notebooks/README.md`.
 
 **Trained model.** `models/best.pt` (343 MB) is too large for a normal git push. Download it from the repository's Releases page and put it in `models/`. `models/calibration.json` is already in the repo.
 
+## Detect and classify leaves in a photo
+
+From the repository root, set up a virtual environment and install the
+dependencies. These PowerShell commands use the virtual environment directly.
+
+```powershell
+python -m venv .venv
+$python = '.\.venv\Scripts\python.exe'
+& $python -m pip install -r requirements.txt
+& $python -m pip install ultralytics matplotlib
+```
+
+Download `model.torchscript.pt` from the [v1.1-leaf-detector release](https://github.com/Akshith-cdr/Foltra/releases/tag/v1.1-leaf-detector)
+and save it to `FOLTRA_demo/model.torchscript.pt`. The clone includes the YOLOv8n
+weights and the classifier calibration file. No training or dataset setup is
+needed for prediction.
+
+Run on any local image, replacing the example path with your own:
+
+```powershell
+& $python src/detect_and_classify.py "C:\path\to\photo.jpg" --out-dir runs/leaf-detector
+```
+
+| Argument | What it does |
+| --- | --- |
+| `IMAGE [IMAGE ...]` | One or more local image paths. Quote paths that contain spaces. |
+| `--out-dir DIR` | Output directory, created automatically. Defaults to `reports/detect_and_classify`. |
+| `--conf FLOAT` | Minimum detector confidence. Defaults to `0.50`. |
+| `--containment FLOAT` | Suppress boxes whose overlap covers at least this fraction of the smaller box. Defaults to `0.85`. |
+| `--crop CROP` | Optional case-insensitive crop name, such as `Apple` or `Potato`. Restricts the ranked labels to that crop and uses their original calibrated probabilities for the uncertainty check. Applies to every image in the command. |
+
+The script prints a per-image summary and writes a `.json` report and a `.png`
+overlay per input, named from the input filename stem (up to 80 characters).
+Use distinct stems when processing multiple images in one output directory.
+The JSON includes image and model metadata, suppressed boxes, and a `leaves`
+array with XYXY pixel coordinates, detector confidence, classifier label,
+calibrated probability, `uncertain` flag, and up to three ranked labels.
+The `summary` contains healthy, diseased, and unclear counts, disease counts
+by disease name, and disease-share bounds that account for unclear leaves.
+
+### Verify your setup
+
+With the virtual environment and model set up as above, run the following from
+the repository root. This downloads one [PlantDoc apple-branch image](https://github.com/pratikkayal/PlantDoc-Object-Detection-Dataset/blob/4730a233a555b30ee98e0879c63ad25d82407455/TRAIN/apple-tree-branch-green-leaves-fresh-isolated-white-background-33032922.jpg)
+from a pinned revision.
+
+```powershell
+$smoke = 'runs/leaf-detector-smoke'
+New-Item -ItemType Directory -Force -Path $smoke | Out-Null
+$sample = Join-Path $smoke 'apple-branch.jpg'
+curl.exe --fail --location --output $sample 'https://raw.githubusercontent.com/pratikkayal/PlantDoc-Object-Detection-Dataset/4730a233a555b30ee98e0879c63ad25d82407455/TRAIN/apple-tree-branch-green-leaves-fresh-isolated-white-background-33032922.jpg'
+if ($LASTEXITCODE -ne 0) { throw 'PlantDoc image download failed.' }
+& $python src/detect_and_classify.py $sample --out-dir $smoke
+if ($LASTEXITCODE -ne 0) { throw 'Detector smoke test failed.' }
+(Get-Content -LiteralPath (Join-Path $smoke 'apple-branch.json') -Raw | ConvertFrom-Json).summary
+```
+
+Expect `total_leaves: 5`, `healthy: 5`, `diseased: 0`, and `unclear: 0`,
+with all five leaves counted as `Apple___healthy` in `healthy_by_label`.
+Open `runs/leaf-detector-smoke/apple-branch.png` to inspect the five boxes.
+
 ## Future work
 
-- **Leaf detection.** The classifier needs a leaf crop. Pairing it with a leaf detector would make it work on raw field photos.
 - **Look-alike diseases.** Potato early vs late blight and tomato bacterial spot vs septoria cause most of the errors. More field examples or higher input resolution may help.
 - **Missing field data.** 11 classes have no PlantDoc test images, and 9 have no PlantDoc training images at all, so their field accuracy is unknown.
 - **A fair baseline.** Train a PlantVillage-only DINOv2 model with the same budget, to measure exactly how much the 24:8 batch mix contributes.
